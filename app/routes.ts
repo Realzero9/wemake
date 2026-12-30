@@ -97,4 +97,13 @@ export default [
         route("/messages", "features/users/pages/send-message-page.tsx"),
         route("/welcome", "features/users/pages/welcome-page.tsx"),
     ]),
+    ...prefix("/freight", [
+        layout("features/freight/layouts/freight-layout.tsx", [
+            index("features/freight/pages/freight-home-page.tsx"),
+            route("/trips/new", "features/freight/pages/new-trip-page.tsx"),
+            route("/trips/:tripId", "features/freight/pages/trip-page.tsx"),
+            route("/history", "features/freight/pages/history-page.tsx"),
+            route("/parties/:partyId", "features/freight/pages/party-page.tsx"),
+        ]),
+    ]),
 ] satisfies RouteConfig;

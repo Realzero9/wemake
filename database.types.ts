@@ -14,6 +14,387 @@ export type Database = {
   }
   public: {
     Tables: {
+      freight_adjustments: {
+        Row: {
+          adjusted_on: string
+          adjustment_id: number
+          amount: number
+          kind: string
+          memo: string | null
+          statement_id: number
+        }
+        Insert: {
+          adjusted_on?: string
+          adjustment_id?: never
+          amount: number
+          kind: string
+          memo?: string | null
+          statement_id: number
+        }
+        Update: {
+          adjusted_on?: string
+          adjustment_id?: never
+          amount?: number
+          kind?: string
+          memo?: string | null
+          statement_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "freight_adjustments_statement_id_fkey"
+            columns: ["statement_id"]
+            isOneToOne: false
+            referencedRelation: "freight_statements"
+            referencedColumns: ["statement_id"]
+          },
+        ]
+      }
+      freight_expenses: {
+        Row: {
+          amount: number
+          category: string
+          created_at: string
+          expense_id: number
+          memo: string | null
+          method: string | null
+          spent_on: string
+          vendor: string | null
+        }
+        Insert: {
+          amount: number
+          category: string
+          created_at?: string
+          expense_id?: never
+          memo?: string | null
+          method?: string | null
+          spent_on: string
+          vendor?: string | null
+        }
+        Update: {
+          amount?: number
+          category?: string
+          created_at?: string
+          expense_id?: never
+          memo?: string | null
+          method?: string | null
+          spent_on?: string
+          vendor?: string | null
+        }
+        Relationships: []
+      }
+      freight_history: {
+        Row: {
+          action: string
+          changed_at: string
+          changed_by: string | null
+          history_id: number
+          new_row: Json | null
+          old_row: Json
+          table_name: string
+        }
+        Insert: {
+          action: string
+          changed_at?: string
+          changed_by?: string | null
+          history_id?: never
+          new_row?: Json | null
+          old_row: Json
+          table_name: string
+        }
+        Update: {
+          action?: string
+          changed_at?: string
+          changed_by?: string | null
+          history_id?: never
+          new_row?: Json | null
+          old_row?: Json
+          table_name?: string
+        }
+        Relationships: []
+      }
+      freight_parties: {
+        Row: {
+          business_name: string | null
+          business_no: string | null
+          created_at: string
+          memo: string | null
+          name: string
+          party_id: number
+          phone: string | null
+        }
+        Insert: {
+          business_name?: string | null
+          business_no?: string | null
+          created_at?: string
+          memo?: string | null
+          name: string
+          party_id?: never
+          phone?: string | null
+        }
+        Update: {
+          business_name?: string | null
+          business_no?: string | null
+          created_at?: string
+          memo?: string | null
+          name?: string
+          party_id?: never
+          phone?: string | null
+        }
+        Relationships: []
+      }
+      freight_payment_allocations: {
+        Row: {
+          amount: number
+          party_id: number
+          payment_id: number
+          statement_id: number
+        }
+        Insert: {
+          amount: number
+          party_id: number
+          payment_id: number
+          statement_id: number
+        }
+        Update: {
+          amount?: number
+          party_id?: number
+          payment_id?: number
+          statement_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "freight_payment_allocations_payment_id_party_id_fkey"
+            columns: ["payment_id", "party_id"]
+            isOneToOne: false
+            referencedRelation: "freight_payments"
+            referencedColumns: ["payment_id", "party_id"]
+          },
+          {
+            foreignKeyName: "freight_payment_allocations_statement_id_party_id_fkey"
+            columns: ["statement_id", "party_id"]
+            isOneToOne: false
+            referencedRelation: "freight_statements"
+            referencedColumns: ["statement_id", "party_id"]
+          },
+        ]
+      }
+      freight_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          memo: string | null
+          paid_on: string
+          party_id: number
+          payer_name: string | null
+          payment_id: number
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          memo?: string | null
+          paid_on: string
+          party_id: number
+          payer_name?: string | null
+          payment_id?: never
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          memo?: string | null
+          paid_on?: string
+          party_id?: number
+          payer_name?: string | null
+          payment_id?: never
+        }
+        Relationships: [
+          {
+            foreignKeyName: "freight_payments_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "freight_parties"
+            referencedColumns: ["party_id"]
+          },
+        ]
+      }
+      freight_statements: {
+        Row: {
+          bill_to_id: number | null
+          billed_on: string
+          created_at: string
+          memo: string | null
+          party_id: number
+          statement_id: number
+          title: string
+          vat_amount: number
+        }
+        Insert: {
+          bill_to_id?: number | null
+          billed_on?: string
+          created_at?: string
+          memo?: string | null
+          party_id: number
+          statement_id?: never
+          title: string
+          vat_amount?: number
+        }
+        Update: {
+          bill_to_id?: number | null
+          billed_on?: string
+          created_at?: string
+          memo?: string | null
+          party_id?: number
+          statement_id?: never
+          title?: string
+          vat_amount?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "freight_statements_bill_to_id_fkey"
+            columns: ["bill_to_id"]
+            isOneToOne: false
+            referencedRelation: "freight_parties"
+            referencedColumns: ["party_id"]
+          },
+          {
+            foreignKeyName: "freight_statements_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "freight_parties"
+            referencedColumns: ["party_id"]
+          },
+        ]
+      }
+      freight_tax_invoices: {
+        Row: {
+          created_at: string
+          issued_on: string
+          issued_to_id: number | null
+          memo: string | null
+          party_id: number
+          statement_id: number | null
+          supply_amount: number
+          tax_invoice_id: number
+          vat_amount: number
+        }
+        Insert: {
+          created_at?: string
+          issued_on: string
+          issued_to_id?: number | null
+          memo?: string | null
+          party_id: number
+          statement_id?: number | null
+          supply_amount: number
+          tax_invoice_id?: never
+          vat_amount: number
+        }
+        Update: {
+          created_at?: string
+          issued_on?: string
+          issued_to_id?: number | null
+          memo?: string | null
+          party_id?: number
+          statement_id?: number | null
+          supply_amount?: number
+          tax_invoice_id?: never
+          vat_amount?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "freight_tax_invoices_issued_to_id_fkey"
+            columns: ["issued_to_id"]
+            isOneToOne: false
+            referencedRelation: "freight_parties"
+            referencedColumns: ["party_id"]
+          },
+          {
+            foreignKeyName: "freight_tax_invoices_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "freight_parties"
+            referencedColumns: ["party_id"]
+          },
+          {
+            foreignKeyName: "freight_tax_invoices_statement_id_party_id_fkey"
+            columns: ["statement_id", "party_id"]
+            isOneToOne: false
+            referencedRelation: "freight_statements"
+            referencedColumns: ["statement_id", "party_id"]
+          },
+        ]
+      }
+      freight_trips: {
+        Row: {
+          broker_id: number | null
+          created_at: string
+          destination: string
+          fare: number
+          memo: string | null
+          origin: string
+          party_id: number
+          price_type: string
+          statement_id: number | null
+          trip_date: string
+          trip_id: number
+          unit_price: number | null
+          weighing_fee: number
+          weight_ton: number | null
+        }
+        Insert: {
+          broker_id?: number | null
+          created_at?: string
+          destination: string
+          fare: number
+          memo?: string | null
+          origin: string
+          party_id: number
+          price_type?: string
+          statement_id?: number | null
+          trip_date: string
+          trip_id?: never
+          unit_price?: number | null
+          weighing_fee?: number
+          weight_ton?: number | null
+        }
+        Update: {
+          broker_id?: number | null
+          created_at?: string
+          destination?: string
+          fare?: number
+          memo?: string | null
+          origin?: string
+          party_id?: number
+          price_type?: string
+          statement_id?: number | null
+          trip_date?: string
+          trip_id?: never
+          unit_price?: number | null
+          weighing_fee?: number
+          weight_ton?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "freight_trips_broker_id_fkey"
+            columns: ["broker_id"]
+            isOneToOne: false
+            referencedRelation: "freight_parties"
+            referencedColumns: ["party_id"]
+          },
+          {
+            foreignKeyName: "freight_trips_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "freight_parties"
+            referencedColumns: ["party_id"]
+          },
+          {
+            foreignKeyName: "freight_trips_statement_id_party_id_fkey"
+            columns: ["statement_id", "party_id"]
+            isOneToOne: false
+            referencedRelation: "freight_statements"
+            referencedColumns: ["statement_id", "party_id"]
+          },
+        ]
+      }
       categories: {
         Row: {
           category_id: number
@@ -845,6 +1226,33 @@ export type Database = {
       }
     }
     Views: {
+      freight_payment_balances: {
+        Row: {
+          amount: number | null
+          paid_on: string | null
+          party_id: number | null
+          payer_name: string | null
+          payment_id: number | null
+          unmatched: number | null
+        }
+        Relationships: []
+      }
+      freight_statement_balances: {
+        Row: {
+          adjusted: number | null
+          balance: number | null
+          billed: number | null
+          billed_on: string | null
+          fare: number | null
+          paid: number | null
+          party_id: number | null
+          statement_id: number | null
+          title: string | null
+          vat_amount: number | null
+          weighing: number | null
+        }
+        Relationships: []
+      }
       community_post_detail: {
         Row: {
           author_avatar: string | null

@@ -59,12 +59,14 @@ export default function App({ loaderData }: Route.ComponentProps) {
   const navigation = useNavigation();
   const isLoading = navigation.state === "loading";
   const isLoggedIn = loaderData.user !== null;
+  const isFreight = pathname === "/freight" || pathname.startsWith("/freight/");
+  const hasOwnLayout = pathname.includes("/auth") || isFreight;
   return (
     <div className={cn({
-      "py-28 px-5 lg:px-20": !pathname.includes("/auth"),
+      "py-28 px-5 lg:px-20": !hasOwnLayout,
       "transition-opacity animate-pulse": isLoading,
     })}>
-      {pathname.includes("/auth") ? null : (
+      {hasOwnLayout ? null : (
         <Navigation
           isLoggedIn={isLoggedIn}
           username={loaderData.profile?.username}
