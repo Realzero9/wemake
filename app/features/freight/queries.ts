@@ -14,7 +14,7 @@ const tripSelect = `
 
 // Supabase 는 한 번에 최대 1,000줄만 돌려준다. 합계가 조용히 틀리지 않도록 끝까지 읽는다.
 const fetchAll = async <T>(
-  getPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: Error | null }>
+  getPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: Error | null }>,
 ) => {
   const rows: T[] = [];
   while (true) {
@@ -34,7 +34,7 @@ const monthRange = (month: string) => ({ from: `${month}-01`, before: `${shiftMo
 
 export const getTrips = (
   client: Client,
-  { month, partyId, onlyUnbilled = false }: Filter & { onlyUnbilled?: boolean } = {}
+  { month, partyId, onlyUnbilled = false }: Filter & { onlyUnbilled?: boolean } = {},
 ) =>
   fetchAll((from, to) => {
     let query = client.from("freight_trips").select(tripSelect);
@@ -62,7 +62,7 @@ export const getTripById = async (client: Client, { tripId }: { tripId: number }
 
 export const getParties = (client: Client) =>
   fetchAll((from, to) =>
-    client.from("freight_parties").select("party_id, name").order("name").order("party_id").range(from, to)
+    client.from("freight_parties").select("party_id, name").order("name").order("party_id").range(from, to),
   );
 
 export const getStatements = async (client: Client, { partyId }: { partyId?: number } = {}) => {
@@ -104,7 +104,9 @@ export const getPayments = async (client: Client, { month, partyId }: Filter = {
 
 export const getExpenses = (client: Client, { month }: Pick<Filter, "month"> = {}) =>
   fetchAll((from, to) => {
-    let query = client.from("freight_expenses").select("expense_id, spent_on, category, amount, vendor, memo");
+    let query = client
+      .from("freight_expenses")
+      .select("expense_id, spent_on, category, amount, vendor, memo");
     if (month) {
       const range = monthRange(month);
       query = query.gte("spent_on", range.from).lt("spent_on", range.before);

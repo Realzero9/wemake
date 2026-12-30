@@ -32,7 +32,7 @@ export const action = async ({ request }: Route.ActionArgs) => {
 
 export default function NewTripPage({ loaderData, actionData }: Route.ComponentProps) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 lg:max-w-4xl">
       <h1 className="px-1 text-2xl font-bold">운송 기록하기</h1>
       <TripForm
         initialValues={{

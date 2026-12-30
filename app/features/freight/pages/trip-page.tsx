@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Route } from "./+types/trip-page";
 import { getLoggedInUserId } from "~/features/users/queries";
 import { makeSSRClient } from "~/supa-client";
-import { Card, SummaryLine } from "../components/ledger-ui";
+import { SummaryCard, SummaryLine } from "../components/ledger-ui";
 import { TripForm } from "../components/trip-form";
 import { deleteTrip, updateTrip } from "../mutations";
 import { getParties, getStatements, getTripById } from "../queries";
@@ -63,13 +63,14 @@ export default function TripPage({ loaderData, actionData }: Route.ComponentProp
   const { trip, statement, partyNames } = loaderData;
   const isMatched = trip.statement_id !== null;
   const isPerTon = trip.price_type === "per_ton";
-  const price = isPerTon ? trip.unit_price ?? 0 : trip.fare;
+  const price = isPerTon ? (trip.unit_price ?? 0) : trip.fare;
   return (
-    <div className="space-y-4">
-      <h1 className="px-1 text-2xl font-bold">{trip.origin} → {trip.destination}</h1>
+    <div className="space-y-4 lg:max-w-4xl">
+      <h1 className="px-1 text-2xl font-bold">
+        {trip.origin} → {trip.destination}
+      </h1>
       {statement && (
-        <Card>
-          <h2 className="mb-1 font-bold">{statement.title}</h2>
+        <SummaryCard title={statement.title}>
           <SummaryLine label="청구한 돈" amount={statement.billed} />
           <SummaryLine label="받은 돈" amount={statement.paid} />
           {statement.adjusted !== 0 && <SummaryLine label="빼고 받은 돈" amount={statement.adjusted} />}
@@ -79,15 +80,18 @@ export default function TripPage({ loaderData, actionData }: Route.ComponentProp
             strong
             tone={statement.balance === 0 ? "good" : "warn"}
           />
-        </Card>
+        </SummaryCard>
       )}
       {isMatched && (
         <p className="px-1">
-          청구 묶음에 들어 있는 운송이에요. 금액을 고치면 못 받은 돈을 다시 계산하지만, 부가세는 바뀌지 않아요.
+          청구 묶음에 들어 있는 운송이에요. 금액을 고치면 못 받은 돈을 다시 계산하지만, 부가세는 바뀌지
+          않아요.
         </p>
       )}
       {actionData && "message" in actionData && (
-        <p role="alert" className="px-1 font-semibold text-[#A23809]">{actionData.message}</p>
+        <p role="alert" className="px-1 font-semibold text-[#A23809]">
+          {actionData.message}
+        </p>
       )}
       <TripForm
         key={trip.trip_id}

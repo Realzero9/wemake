@@ -58,14 +58,13 @@ export interface LedgerStatement {
   balance: number;
 }
 
-export const tripTotal = (trip: Pick<LedgerTrip, "fare" | "weighing_fee">) =>
-  trip.fare + trip.weighing_fee;
+export const tripTotal = (trip: Pick<LedgerTrip, "fare" | "weighing_fee">) => trip.fare + trip.weighing_fee;
 
 export type TripStatus = "unpaid" | "partial" | "overpaid" | "settled";
 
 export const getTripStatus = (
   trip: Pick<LedgerTrip, "statement_id">,
-  statements: Map<number, LedgerStatement>
+  statements: Map<number, LedgerStatement>,
 ): TripStatus => {
   const statement = trip.statement_id === null ? undefined : statements.get(trip.statement_id);
   if (!statement) return "unpaid";
@@ -88,7 +87,7 @@ export interface UnpaidItem {
 export const getUnpaidItems = (
   trips: LedgerTrip[],
   statements: LedgerStatement[],
-  partyNames: Map<number, string>
+  partyNames: Map<number, string>,
 ): UnpaidItem[] => {
   const openTrips = trips
     .filter((trip) => trip.statement_id === null && tripTotal(trip) > 0)

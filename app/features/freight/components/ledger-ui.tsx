@@ -25,7 +25,12 @@ export function Card({ className, children }: { className?: string; children: Re
   return <section className={cn("rounded-2xl bg-white p-4", className)}>{children}</section>;
 }
 
-export function SummaryLine({ label, amount, strong = false, tone }: {
+export function SummaryLine({
+  label,
+  amount,
+  strong = false,
+  tone,
+}: {
   label: string;
   amount: number;
   strong?: boolean;
@@ -39,7 +44,26 @@ export function SummaryLine({ label, amount, strong = false, tone }: {
   );
 }
 
-export function LedgerRow({ to, title, amount, detail, status, tone = "plain" }: {
+// 좁은 화면에서는 줄로 쌓고, 넓은 화면에서는 옆으로 나란히 놓는다.
+export function SummaryCard({ title, children }: { title?: string; children: ReactNode }) {
+  return (
+    <Card className="lg:px-6 lg:py-5">
+      {title && <h2 className="mb-1 font-bold">{title}</h2>}
+      <div className="lg:grid lg:auto-cols-fr lg:grid-flow-col lg:gap-6 lg:[&>div]:flex-col lg:[&>div]:justify-start lg:[&>div]:gap-0 lg:[&>div>span:last-child]:text-2xl">
+        {children}
+      </div>
+    </Card>
+  );
+}
+
+export function LedgerRow({
+  to,
+  title,
+  amount,
+  detail,
+  status,
+  tone = "plain",
+}: {
   to?: string;
   title: string;
   amount: string;
@@ -47,20 +71,29 @@ export function LedgerRow({ to, title, amount, detail, status, tone = "plain" }:
   status?: string;
   tone?: Tone;
 }) {
+  // 화면이 아니라 이 줄이 놓인 칸의 너비(@container)를 보고 두 줄 또는 한 줄로 바꾼다.
   const content = (
-    <>
-      <span className="flex justify-between gap-3 font-bold">
-        <span>{title}</span>
-        <span className="whitespace-nowrap tabular-nums">{amount}</span>
+    <span className="grid grid-cols-[1fr_auto] gap-x-3 @2xl:grid-cols-[1fr_1fr_7rem_8rem] @2xl:items-center">
+      <span className="font-bold">{title}</span>
+      <span className="text-right font-bold whitespace-nowrap tabular-nums @2xl:order-last">{amount}</span>
+      <span className="text-base text-[#46554D]">{detail}</span>
+      <span className={cn("text-right text-base font-semibold whitespace-nowrap", toneClass[tone])}>
+        {status}
       </span>
-      <span className="flex justify-between gap-3 text-base">
-        <span className="text-[#46554D]">{detail}</span>
-        {status && <span className={cn("whitespace-nowrap font-semibold", toneClass[tone])}>{status}</span>}
-      </span>
-    </>
+    </span>
   );
-  const className = "block rounded-2xl border border-[#B9C4BE] bg-white px-4 py-3";
-  return to ? <Link to={to} className={className}>{content}</Link> : <div className={className}>{content}</div>;
+  const className = "@container block rounded-2xl border border-[#B9C4BE] bg-white px-4 py-3";
+  return to ? (
+    <Link to={to} className={cn(className, "hover:border-[#0B5F3F]")}>
+      {content}
+    </Link>
+  ) : (
+    <div className={className}>{content}</div>
+  );
+}
+
+export function RowList({ children }: { children: ReactNode }) {
+  return <div className="space-y-4 lg:space-y-2">{children}</div>;
 }
 
 const tripStatusText = {
@@ -70,7 +103,11 @@ const tripStatusText = {
   settled: { label: "입금 맞춤", tone: "good" },
 } as const;
 
-export function TripRow({ trip, statements, prefix = "" }: {
+export function TripRow({
+  trip,
+  statements,
+  prefix = "",
+}: {
   trip: LedgerTrip;
   statements: Map<number, LedgerStatement>;
   prefix?: string;
@@ -88,7 +125,11 @@ export function TripRow({ trip, statements, prefix = "" }: {
   );
 }
 
-export function PaymentRow({ payment, partyName, prefix = "" }: {
+export function PaymentRow({
+  payment,
+  partyName,
+  prefix = "",
+}: {
   payment: { paid_on: string; payer_name: string | null; amount: number; unmatched: number };
   partyName: string;
   prefix?: string;
@@ -96,7 +137,9 @@ export function PaymentRow({ payment, partyName, prefix = "" }: {
   const isMatched = payment.unmatched <= 0;
   const status = isMatched
     ? "맞춤"
-    : payment.unmatched === payment.amount ? "맞추기 전" : `${formatWon(payment.unmatched)} 남음`;
+    : payment.unmatched === payment.amount
+      ? "맞추기 전"
+      : `${formatWon(payment.unmatched)} 남음`;
   return (
     <LedgerRow
       title={`${prefix}${partyName}`}
@@ -129,8 +172,8 @@ export function TabLink({ to, isActive, children }: { to: string; isActive: bool
       preventScrollReset
       aria-current={isActive ? "page" : undefined}
       className={cn(
-        "flex min-h-12 items-center justify-center rounded-xl border-2 border-[#0B5F3F] bg-white px-2 text-base font-semibold text-[#0B5F3F]",
-        isActive && "bg-[#0B5F3F] text-white"
+        "flex min-h-12 items-center justify-center rounded-xl border-2 border-[#0B5F3F] bg-white px-2 lg:px-5 text-base font-semibold text-[#0B5F3F]",
+        isActive && "bg-[#0B5F3F] text-white",
       )}
     >
       {children}

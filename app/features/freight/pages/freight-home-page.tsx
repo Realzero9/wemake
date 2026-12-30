@@ -19,12 +19,19 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
     getStatements(client),
     getParties(client),
   ]);
-  const unpaid = getUnpaidItems(openTrips, statements, new Map(parties.map((party) => [party.party_id, party.name])));
+  const unpaid = getUnpaidItems(
+    openTrips,
+    statements,
+    new Map(parties.map((party) => [party.party_id, party.name])),
+  );
   const owedByParty = parties
     .map((party) => ({
       partyId: party.party_id,
       name: party.name,
-      amount: sum(unpaid.filter((item) => item.partyId === party.party_id), (item) => item.amount),
+      amount: sum(
+        unpaid.filter((item) => item.partyId === party.party_id),
+        (item) => item.amount,
+      ),
     }))
     .filter((party) => party.amount > 0);
   return {
@@ -38,22 +45,26 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
 export default function FreightHomePage({ loaderData }: Route.ComponentProps) {
   const { unpaidTotal, monthFare, monthExpense, owedByParty } = loaderData;
   return (
-    <div className="space-y-4">
-      <Card>
-        <h1 className="text-[#46554D]">아직 못 받은 돈</h1>
-        <p className="mb-3 border-b border-[#DCE2DE] pb-3 text-4xl font-bold tabular-nums">{formatWon(unpaidTotal)}</p>
-        <SummaryLine label="이번 달 운송료" amount={monthFare} />
-        <SummaryLine label="이번 달 비용" amount={monthExpense} />
-      </Card>
-      <Link
-        to="/freight/trips/new"
-        className="flex min-h-16 items-center justify-center rounded-2xl bg-[#F7C600] text-xl font-bold"
-      >
-        운송 기록하기
-      </Link>
+    <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8 lg:space-y-0">
+      <div className="space-y-4">
+        <Card>
+          <h1 className="text-[#46554D]">아직 못 받은 돈</h1>
+          <p className="mb-3 border-b border-[#DCE2DE] pb-3 text-4xl font-bold tabular-nums">
+            {formatWon(unpaidTotal)}
+          </p>
+          <SummaryLine label="이번 달 운송료" amount={monthFare} />
+          <SummaryLine label="이번 달 비용" amount={monthExpense} />
+        </Card>
+        <Link
+          to="/freight/trips/new"
+          className="flex min-h-16 items-center justify-center rounded-2xl bg-[#F7C600] text-xl font-bold"
+        >
+          운송 기록하기
+        </Link>
+      </div>
       {owedByParty.length > 0 && (
-        <>
-          <h2 className="px-1 pt-2 text-xl font-semibold">목상별 못 받은 돈</h2>
+        <div className="space-y-4">
+          <h2 className="px-1 pt-2 lg:pt-0 text-xl font-semibold">목상별 못 받은 돈</h2>
           <Card className="divide-y divide-[#DCE2DE] py-0">
             {owedByParty.map((party) => (
               <Link
@@ -66,7 +77,7 @@ export default function FreightHomePage({ loaderData }: Route.ComponentProps) {
               </Link>
             ))}
           </Card>
-        </>
+        </div>
       )}
     </div>
   );

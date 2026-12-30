@@ -18,14 +18,20 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
 export default function FreightLayout() {
   return (
     <div lang="ko" className="min-h-screen bg-[#EEF1EF] text-lg text-[#14201A] break-keep">
-      <header className="bg-[#0B5F3F] px-5 py-4 text-white">
-        <p className="mx-auto max-w-xl text-2xl font-bold">운송장부</p>
+      <header className="bg-[#0B5F3F] px-5 py-4 text-white lg:sticky lg:top-0 lg:z-20 lg:h-16">
+        <p className="mx-auto max-w-xl text-2xl font-bold lg:mx-0">운송장부</p>
       </header>
-      <div className="mx-auto max-w-xl px-4 pt-4 pb-28">
-        <Outlet />
+      <div className="lg:pl-56">
+        <div className="mx-auto max-w-xl px-4 pt-4 pb-28 lg:max-w-6xl lg:px-8 lg:py-8">
+          <Outlet />
+        </div>
       </div>
-      <nav aria-label="운송장부 메뉴" className="fixed inset-x-0 bottom-0 border-t border-[#C9D2CD] bg-white">
-        <div className="mx-auto grid max-w-xl grid-cols-3">
+      {/* 좁은 화면에서는 아래쪽 메뉴, 넓은 화면(lg)에서는 왼쪽 메뉴 */}
+      <nav
+        aria-label="운송장부 메뉴"
+        className="fixed inset-x-0 bottom-0 z-10 border-t border-[#C9D2CD] bg-white lg:top-16 lg:right-auto lg:w-56 lg:border-t-0 lg:border-r"
+      >
+        <div className="mx-auto grid max-w-xl grid-cols-3 lg:grid-cols-1 lg:pt-4">
           {menus.map((menu) => (
             <NavLink
               key={menu.to}
@@ -33,8 +39,8 @@ export default function FreightLayout() {
               end={menu.end}
               className={({ isActive }) =>
                 cn(
-                  "flex min-h-[70px] items-center justify-center border-t-4 border-transparent text-lg font-bold text-[#46554D]",
-                  isActive && "border-[#0B5F3F] text-[#0B5F3F]"
+                  "flex min-h-[70px] items-center justify-center border-t-4 border-transparent text-lg font-bold text-[#46554D] lg:min-h-14 lg:justify-start lg:border-t-0 lg:border-l-4 lg:px-5 lg:hover:bg-[#EEF1EF]",
+                  isActive && "border-[#0B5F3F] text-[#0B5F3F]",
                 )
               }
             >

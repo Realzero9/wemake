@@ -54,7 +54,7 @@ const RAISED_BY_TRIGGER = "P0001";
 
 export const updateTrip = async (
   client: Client,
-  { tripId, data, keepParty }: { tripId: number; data: TripFormData; keepParty: boolean }
+  { tripId, data, keepParty }: { tripId: number; data: TripFormData; keepParty: boolean },
 ) => {
   const row = toTripRow(data);
   const { data: updated, error } = await client
