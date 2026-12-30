@@ -60,7 +60,12 @@ export default function ExpensePage({ loaderData, actionData }: Route.ComponentP
         fieldErrors={actionData && "fieldErrors" in actionData ? actionData.fieldErrors : undefined}
         submitLabel="고친 내용 저장"
       />
-      <ConfirmButton intent="delete" label="지우기" question="이 비용을 지울까요?" />
+      <ConfirmButton
+        intent="delete"
+        label="지우기"
+        question="이 비용을 지울까요?"
+        confirmLabel="네, 지울게요"
+      />
     </div>
   );
 }

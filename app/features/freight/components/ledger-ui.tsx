@@ -236,3 +236,15 @@ export function ErrorText({ children }: { children: ReactNode }) {
     </p>
   );
 }
+
+// 맞추기를 푼 뒤 무엇이 달라졌는지 알려준다.
+export function ReleasedNotice() {
+  return (
+    <div role="status" className="rounded-2xl border-2 border-[#0B5F3F] bg-white p-4">
+      <p className="text-xl font-bold text-[#0B5F3F]">맞추기를 풀었어요</p>
+      <p>
+        운송은 다시 못 받은 돈이 되고, 입금은 맞추기 전으로 돌아갔어요. 적어둔 운송과 입금은 그대로 있어요.
+      </p>
+    </div>
+  );
+}

@@ -4,9 +4,9 @@ import type { Route } from "./+types/payment-page";
 import { getLoggedInUserId } from "~/features/users/queries";
 import { makeSSRClient } from "~/supa-client";
 import { ConfirmButton } from "../components/form-fields";
-import { Card, ErrorText, Notice, SummaryLine } from "../components/ledger-ui";
+import { Card, ErrorText, Notice, ReleasedNotice, SummaryLine } from "../components/ledger-ui";
 import { PaymentForm } from "../components/payment-form";
-import { NOTICES, RELEASE_QUESTION } from "../constants";
+import { getReleaseDetail, NOTICES, RELEASE_PROMPT } from "../constants";
 import { formatWon } from "../ledger";
 import { deletePayment, releaseStatement, updatePayment } from "../mutations";
 import { getParties, getPaymentById, getStatements } from "../queries";
@@ -35,8 +35,16 @@ export const loader = async ({ request, params }: Route.LoaderArgs) => {
     const statement = statements.find((candidate) => candidate.statement_id === allocation.statement_id);
     return statement ? [{ ...statement, amount: allocation.amount }] : [];
   });
-  const notice = NOTICES[new URL(request.url).searchParams.get("notice") ?? ""] ?? null;
-  return { payment, matched, partyNames: parties.map((party) => party.name), notice };
+  const { searchParams } = new URL(request.url);
+  const notice = NOTICES[searchParams.get("notice") ?? ""] ?? null;
+  return {
+    payment,
+    matched,
+    partyNames: parties.map((party) => party.name),
+    notice,
+    isReleased: searchParams.get("notice") === "released",
+    isEditing: searchParams.get("edit") === "yes",
+  };
 };
 
 const MATCHED_MESSAGE =
@@ -77,11 +85,12 @@ export const action = async ({ request, params }: Route.ActionArgs) => {
 };
 
 export default function PaymentPage({ loaderData, actionData }: Route.ComponentProps) {
-  const { payment, matched, partyNames, notice } = loaderData;
+  const { payment, matched, partyNames, notice, isReleased, isEditing } = loaderData;
   const isMatched = matched.length > 0;
   return (
     <div className="space-y-4 lg:max-w-4xl">
       {notice && <Notice>{notice}</Notice>}
+      {isReleased && !isMatched && <ReleasedNotice />}
       <h1 className="flex justify-between gap-3 px-1 text-2xl font-bold">
         <span>{payment.party.name} 입금</span>
         <span className="whitespace-nowrap tabular-nums">{formatWon(payment.amount)}</span>
@@ -91,7 +100,11 @@ export default function PaymentPage({ loaderData, actionData }: Route.ComponentP
           to={`/freight/payments/${payment.payment_id}/match`}
           className="flex min-h-16 items-center justify-center rounded-2xl bg-[#F7C600] px-3 text-center text-xl font-bold"
         >
-          {isMatched ? `남은 ${formatWon(payment.unmatched)} 맞추기` : "운송과 맞추기"}
+          {isMatched
+            ? `남은 ${formatWon(payment.unmatched)} 맞추기`
+            : isReleased
+              ? "운송과 다시 맞추기"
+              : "운송과 맞추기"}
         </Link>
       )}
       {matched.map((statement) => (
@@ -113,30 +126,47 @@ export default function PaymentPage({ loaderData, actionData }: Route.ComponentP
           </div>
           <ConfirmButton
             intent="release"
-            label="맞추기 풀기"
-            question={RELEASE_QUESTION}
+            {...RELEASE_PROMPT}
+            detail={getReleaseDetail({
+              isShared: statement.paid !== statement.amount,
+              adjusted: statement.adjusted,
+            })}
             hidden={{ statementId: statement.statement_id }}
           />
         </Card>
       ))}
-      <h2 className="px-1 pt-2 text-xl font-semibold">입금 내용</h2>
-      {isMatched && <p className="px-1">목상과 금액은 맞추기를 푼 뒤에 고칠 수 있어요.</p>}
-      {actionData && "message" in actionData && <ErrorText>{actionData.message}</ErrorText>}
-      <PaymentForm
-        key={`${payment.payment_id}-${isMatched}`}
-        initialValues={{
-          paidOn: payment.paid_on,
-          partyName: payment.party.name,
-          amount: payment.amount.toLocaleString("ko-KR"),
-          payerName: payment.payer_name ?? "",
-          memo: payment.memo ?? "",
-        }}
-        partyNames={partyNames}
-        fieldErrors={actionData && "fieldErrors" in actionData ? actionData.fieldErrors : undefined}
-        isMatched={isMatched}
-        submitLabel="고친 내용 저장"
-      />
-      {!isMatched && <ConfirmButton intent="delete" label="지우기" question="이 입금을 지울까요?" />}
+      {/* 고치는 칸은 필요할 때만 펼친다 */}
+      <details key={payment.payment_id} open={isEditing || actionData !== undefined} className="space-y-4">
+        <summary className="flex min-h-13 cursor-pointer items-center justify-center rounded-2xl border-2 border-[#0B5F3F] bg-white font-semibold text-[#0B5F3F]">
+          입금 내용 고치기
+        </summary>
+        <div className="space-y-4 pt-4">
+          {isMatched && <p className="px-1">목상과 금액은 맞추기를 푼 뒤에 고칠 수 있어요.</p>}
+          {actionData && "message" in actionData && <ErrorText>{actionData.message}</ErrorText>}
+          <PaymentForm
+            key={`${payment.payment_id}-${isMatched}`}
+            initialValues={{
+              paidOn: payment.paid_on,
+              partyName: payment.party.name,
+              amount: payment.amount.toLocaleString("ko-KR"),
+              payerName: payment.payer_name ?? "",
+              memo: payment.memo ?? "",
+            }}
+            partyNames={partyNames}
+            fieldErrors={actionData && "fieldErrors" in actionData ? actionData.fieldErrors : undefined}
+            isMatched={isMatched}
+            submitLabel="고친 내용 저장"
+          />
+          {!isMatched && (
+            <ConfirmButton
+              intent="delete"
+              label="지우기"
+              question="이 입금을 지울까요?"
+              confirmLabel="네, 지울게요"
+            />
+          )}
+        </div>
+      </details>
     </div>
   );
 }

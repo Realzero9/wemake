@@ -188,7 +188,7 @@ export default function MatchPaymentPage({ loaderData, actionData }: Route.Compo
         </Form>
       )}
       <Link
-        to={`/freight/payments/${payment.payment_id}`}
+        to={`/freight/payments/${payment.payment_id}?edit=yes`}
         className="flex min-h-13 items-center justify-center font-semibold text-[#0B5F3F]"
       >
         입금 내용 고치기

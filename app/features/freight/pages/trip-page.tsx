@@ -3,10 +3,10 @@ import { z } from "zod";
 import type { Route } from "./+types/trip-page";
 import { getLoggedInUserId } from "~/features/users/queries";
 import { makeSSRClient } from "~/supa-client";
-import { ErrorText, SummaryCard, SummaryLine } from "../components/ledger-ui";
+import { ErrorText, ReleasedNotice, SummaryCard, SummaryLine } from "../components/ledger-ui";
 import { ConfirmButton } from "../components/form-fields";
 import { TripForm } from "../components/trip-form";
-import { RELEASE_QUESTION } from "../constants";
+import { getReleaseDetail, RELEASE_PROMPT } from "../constants";
 import { deleteTrip, releaseStatement, updateTrip } from "../mutations";
 import { getParties, getStatements, getTripById } from "../queries";
 import { tripFormSchema } from "../schema";
@@ -32,6 +32,7 @@ export const loader = async ({ request, params }: Route.LoaderArgs) => {
   ]);
   return {
     trip,
+    isReleased: new URL(request.url).searchParams.get("notice") === "released",
     partyNames: parties.map((party) => party.name),
     statement: statements.find((statement) => statement.statement_id === trip.statement_id) ?? null,
   };
@@ -55,7 +56,7 @@ export const action = async ({ request, params }: Route.ActionArgs) => {
 
   if (formData.get("intent") === "release") {
     if (trip.statement_id !== null) await releaseStatement(client, { statementId: trip.statement_id });
-    return { message: null };
+    return redirect(`/freight/trips/${tripId}?notice=released`);
   }
 
   const { success, data, error } = tripFormSchema.safeParse(Object.fromEntries(formData));
@@ -67,12 +68,13 @@ export const action = async ({ request, params }: Route.ActionArgs) => {
 };
 
 export default function TripPage({ loaderData, actionData }: Route.ComponentProps) {
-  const { trip, statement, partyNames } = loaderData;
+  const { trip, statement, partyNames, isReleased } = loaderData;
   const isMatched = trip.statement_id !== null;
   const isPerTon = trip.price_type === "per_ton";
   const price = isPerTon ? (trip.unit_price ?? 0) : trip.fare;
   return (
     <div className="space-y-4 lg:max-w-4xl">
+      {isReleased && !isMatched && <ReleasedNotice />}
       <h1 className="px-1 text-2xl font-bold">
         {trip.origin} → {trip.destination}
       </h1>
@@ -95,9 +97,7 @@ export default function TripPage({ loaderData, actionData }: Route.ComponentProp
           않아요.
         </p>
       )}
-      {actionData && "message" in actionData && actionData.message && (
-        <ErrorText>{actionData.message}</ErrorText>
-      )}
+      {actionData && "message" in actionData && <ErrorText>{actionData.message}</ErrorText>}
       <TripForm
         key={`${trip.trip_id}-${trip.statement_id}`}
         initialValues={{
@@ -117,9 +117,20 @@ export default function TripPage({ loaderData, actionData }: Route.ComponentProp
         submitLabel="고친 내용 저장"
       />
       {isMatched ? (
-        <ConfirmButton intent="release" label="맞추기 풀기" question={RELEASE_QUESTION} />
+        <ConfirmButton
+          key="release"
+          intent="release"
+          {...RELEASE_PROMPT}
+          detail={getReleaseDetail({ isShared: true, adjusted: statement?.adjusted ?? 0 })}
+        />
       ) : (
-        <ConfirmButton intent="delete" label="지우기" question="이 운송을 지울까요?" />
+        <ConfirmButton
+          key="delete"
+          intent="delete"
+          label="지우기"
+          question="이 운송을 지울까요?"
+          confirmLabel="네, 지울게요"
+        />
       )}
     </div>
   );

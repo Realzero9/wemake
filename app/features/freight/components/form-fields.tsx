@@ -146,38 +146,56 @@ export function DuplicateWarning({ kind }: { kind: string }) {
   );
 }
 
-// 되돌리기 어려운 일은 한 번 더 물어본다.
+// 되돌리기 어려운 일은 한 번 더 물어본다. 브라우저 알림창 대신 누른 자리에서 바로 묻는다.
 export function ConfirmButton({
   intent,
   label,
   question,
+  detail,
+  confirmLabel,
   hidden = {},
 }: {
   intent: string;
   label: string;
   question: string;
+  detail?: string;
+  confirmLabel: string;
   hidden?: Record<string, string | number>;
 }) {
+  const [isAsking, setIsAsking] = useState(false);
   const isSubmitting = useIsSubmitting();
+  const buttonClass =
+    "min-h-14 w-full rounded-2xl border-2 border-[#A23809] bg-white font-semibold text-[#A23809] disabled:opacity-60";
+
+  if (!isAsking) {
+    return (
+      <button type="button" onClick={() => setIsAsking(true)} className={buttonClass}>
+        {label}
+      </button>
+    );
+  }
   return (
-    <Form
-      method="post"
-      onSubmit={(event) => {
-        if (!window.confirm(question)) event.preventDefault();
-      }}
-    >
+    <Form method="post" className="space-y-3 rounded-2xl border-2 border-[#A23809] bg-white p-4">
       {Object.entries(hidden).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
-      <button
-        type="submit"
-        name="intent"
-        value={intent}
-        disabled={isSubmitting}
-        className="min-h-14 w-full rounded-2xl border-2 border-[#A23809] bg-white font-semibold text-[#A23809] disabled:opacity-60"
-      >
-        {label}
-      </button>
+      <div role="alert">
+        <p className="text-xl font-bold">{question}</p>
+        {detail && <p>{detail}</p>}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          autoFocus
+          onClick={() => setIsAsking(false)}
+          className="min-h-14 rounded-2xl border-2 border-[#7C8B83] bg-white font-semibold"
+        >
+          그만두기
+        </button>
+        <button type="submit" name="intent" value={intent} disabled={isSubmitting} className={buttonClass}>
+          {confirmLabel}
+        </button>
+      </div>
     </Form>
   );
 }

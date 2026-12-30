@@ -22,13 +22,24 @@ export const REMAINDERS = ["exact", "round", "unpaid", "carry", "forklift", "rep
 
 export type Remainder = (typeof REMAINDERS)[number];
 
-export const RELEASE_QUESTION =
-  "맞추기를 풀까요? 운송과 입금 기록은 그대로 남고, 서로 연결한 것과 빼고 받은 돈만 지워져요.";
+export const RELEASE_PROMPT = {
+  label: "맞추기 풀기",
+  question: "맞추기를 풀까요?",
+  confirmLabel: "네, 풀게요",
+};
 
 export const NOTICES: Record<string, string> = {
   saved: "저장했어요.",
   updated: "고쳤어요.",
   deleted: "지웠어요.",
   matched: "입금을 맞췄어요.",
-  released: "맞추기를 풀었어요.",
 };
+
+export const getReleaseDetail = ({ isShared, adjusted }: { isShared: boolean; adjusted: number }) =>
+  [
+    isShared && "같이 맞춘 운송과 입금이 모두 풀려요.",
+    adjusted !== 0 && "빼고 받은 돈은 다시 맞출 때 새로 골라야 해요.",
+    "적어둔 운송과 입금은 그대로 남아요.",
+  ]
+    .filter(Boolean)
+    .join(" ");
