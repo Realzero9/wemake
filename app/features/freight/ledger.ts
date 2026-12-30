@@ -169,3 +169,37 @@ export const suggestMatch = (candidates: MatchCandidate[], amount: number) => {
   }
   return best;
 };
+
+export interface MonthSummary {
+  month: string;
+  tripCount: number;
+  fare: number;
+  expense: number;
+  received: number;
+}
+
+// 운송, 비용, 입금을 각자의 날짜가 속한 달에 더한다. 최근 달부터 보여준다.
+export const getMonthSummaries = (
+  trips: Pick<LedgerTrip, "trip_date" | "fare">[],
+  expenses: { spent_on: string; amount: number }[],
+  payments: { paid_on: string; amount: number }[],
+): MonthSummary[] => {
+  const months = new Map<string, MonthSummary>();
+  const getMonth = (date: string) => {
+    const month = date.slice(0, 7);
+    const summary = months.get(month) ?? { month, tripCount: 0, fare: 0, expense: 0, received: 0 };
+    months.set(month, summary);
+    return summary;
+  };
+  for (const trip of trips) {
+    const summary = getMonth(trip.trip_date);
+    summary.tripCount += 1;
+    summary.fare += trip.fare;
+  }
+  for (const expense of expenses) getMonth(expense.spent_on).expense += expense.amount;
+  for (const payment of payments) getMonth(payment.paid_on).received += payment.amount;
+  return [...months.values()].sort((a, b) => b.month.localeCompare(a.month));
+};
+
+export const formatMoment = (timestamp: string) =>
+  DateTime.fromISO(timestamp, { zone: "Asia/Seoul" }).toFormat("M월 d일 HH:mm");

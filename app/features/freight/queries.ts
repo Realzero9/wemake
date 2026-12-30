@@ -147,3 +147,28 @@ export const getExpenseById = async (client: Client, { expenseId }: { expenseId:
   if (error) throw error;
   return data;
 };
+
+export const getHistory = (client: Client, { month }: Pick<Filter, "month"> = {}) =>
+  fetchAll((from, to) => {
+    let query = client
+      .from("freight_history")
+      .select("history_id, table_name, action, old_row, new_row, changed_by, changed_at");
+    if (month) {
+      // DB 는 세계 표준시로 저장하므로 한국 시간의 달 경계를 알려준다.
+      const range = monthRange(month);
+      query = query
+        .gte("changed_at", `${range.from}T00:00:00+09:00`)
+        .lt("changed_at", `${range.before}T00:00:00+09:00`);
+    }
+    return query.order("changed_at", { ascending: false }).order("history_id").range(from, to);
+  });
+
+export const getProfileNames = async (client: Client, { profileIds }: { profileIds: string[] }) => {
+  if (profileIds.length === 0) return [];
+  const { data, error } = await client
+    .from("profiles")
+    .select("profile_id, name")
+    .in("profile_id", profileIds);
+  if (error) throw error;
+  return data;
+};

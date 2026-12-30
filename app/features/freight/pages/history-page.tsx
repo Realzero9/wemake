@@ -1,7 +1,9 @@
+import { Link } from "react-router";
 import type { Route } from "./+types/history-page";
 import { getLoggedInUserId } from "~/features/users/queries";
 import { makeSSRClient } from "~/supa-client";
 import {
+  Card,
   EmptyText,
   ExpenseRow,
   LedgerRow,
@@ -14,10 +16,13 @@ import {
   TripRow,
   UnpaidRow,
 } from "../components/ledger-ui";
+import { describeHistory } from "../change-log";
 import { NOTICES } from "../constants";
 import {
   daysSince,
+  formatMoment,
   formatMonth,
+  getMonthSummaries,
   formatWon,
   getUnpaidItems,
   isMonth,
@@ -26,7 +31,15 @@ import {
   sum,
   today,
 } from "../ledger";
-import { getExpenses, getParties, getPayments, getStatements, getTrips } from "../queries";
+import {
+  getExpenses,
+  getHistory,
+  getParties,
+  getPayments,
+  getProfileNames,
+  getStatements,
+  getTrips,
+} from "../queries";
 
 export const meta: Route.MetaFunction = () => [{ title: "운송 내역 | The NamYoon" }];
 
@@ -37,9 +50,19 @@ const views = [
   { value: "expenses", label: "비용" },
   { value: "parties", label: "목상별" },
   { value: "unpaid", label: "미수금" },
+  { value: "months", label: "월별" },
+  { value: "changes", label: "기록" },
 ] as const;
 
-const isMonthlyView = (view: string) => view !== "parties" && view !== "unpaid";
+type View = (typeof views)[number]["value"];
+
+// 달을 골라서 보는 화면
+const monthlyViews: View[] = ["all", "trips", "payments", "expenses", "changes"];
+// 화면마다 필요한 표만 읽는다
+const tripViews: View[] = ["all", "trips", "parties", "unpaid", "months"];
+const statementViews: View[] = ["all", "trips", "parties", "unpaid"];
+const paymentViews: View[] = ["all", "payments", "unpaid", "months"];
+const expenseViews: View[] = ["all", "expenses", "months"];
 
 export const loader = async ({ request }: Route.LoaderArgs) => {
   const { client } = makeSSRClient(request);
@@ -51,33 +74,58 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
   // month=all 이면 전체 기간, 없거나 잘못된 값이면 이번 달
   const month = monthParam === "all" ? null : isMonth(monthParam) ? monthParam : currentDay.slice(0, 7);
   const notice = NOTICES[searchParams.get("notice") ?? ""] ?? null;
-  const needsMonth = isMonthlyView(view);
+  const filter = { month: monthlyViews.includes(view) ? month : null };
+  const needsUnpaid = view === "parties" || view === "unpaid";
 
-  const [trips, statements, parties, payments, expenses] = await Promise.all([
-    view === "payments" || view === "expenses"
-      ? []
-      : getTrips(client, needsMonth ? { month } : { onlyUnbilled: true }),
-    view === "payments" || view === "expenses" ? [] : getStatements(client),
+  const [trips, statements, parties, payments, expenses, history] = await Promise.all([
+    tripViews.includes(view) ? getTrips(client, { ...filter, onlyUnbilled: needsUnpaid }) : [],
+    statementViews.includes(view) ? getStatements(client) : [],
     getParties(client),
-    view === "all" || view === "payments"
-      ? getPayments(client, { month })
-      : view === "unpaid"
-        ? getPayments(client, { onlyUnmatched: true })
-        : [],
-    view === "all" || view === "expenses" ? getExpenses(client, { month }) : [],
+    paymentViews.includes(view) ? getPayments(client, { ...filter, onlyUnmatched: view === "unpaid" }) : [],
+    expenseViews.includes(view) ? getExpenses(client, filter) : [],
+    view === "changes" ? getHistory(client, filter) : [],
   ]);
-  return { view, month, notice, currentDay, trips, statements, parties, payments, expenses };
+  const changes = describeHistory(history, new Map(parties.map((party) => [party.party_id, party.name])));
+  const profileIds = [...new Set(changes.flatMap((change) => change.changedBy ?? []))];
+  const profiles = await getProfileNames(client, { profileIds });
+  return {
+    view,
+    month,
+    notice,
+    currentDay,
+    trips,
+    statements,
+    parties,
+    payments,
+    expenses,
+    changes,
+    profiles,
+  };
 };
 
 export default function HistoryPage({ loaderData }: Route.ComponentProps) {
-  const { view, month, notice, currentDay, trips, statements, parties, payments, expenses } = loaderData;
+  const {
+    view,
+    month,
+    notice,
+    currentDay,
+    trips,
+    statements,
+    parties,
+    payments,
+    expenses,
+    changes,
+    profiles,
+  } = loaderData;
   const statementsById = new Map(statements.map((statement) => [statement.statement_id, statement]));
   const partyNames = new Map(parties.map((party) => [party.party_id, party.name]));
   const monthQuery = month ?? "all";
   const linkTo = (nextView: string, nextMonth = monthQuery) =>
     `/freight/history?view=${nextView}&month=${nextMonth}`;
-  const hasMonth = isMonthlyView(view);
-  const unpaid = hasMonth ? [] : getUnpaidItems(trips, statements, partyNames);
+  const hasMonth = monthlyViews.includes(view);
+  const profileNames = new Map(profiles.map((profile) => [profile.profile_id, profile.name]));
+  const months = view === "months" ? getMonthSummaries(trips, expenses, payments) : [];
+  const unpaid = view !== "parties" && view !== "unpaid" ? [] : getUnpaidItems(trips, statements, partyNames);
   const overdue = unpaid.filter((item) => daysSince(item.date, currentDay) >= OVERDUE_DAYS);
   const unmatched = sum(payments, (payment) => Math.max(0, payment.unmatched));
   const fare = sum(trips, (trip) => trip.fare);
@@ -114,8 +162,8 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
     <div className="space-y-4">
       <h1 className="px-1 text-2xl font-bold">내역</h1>
       {notice && <Notice>{notice}</Notice>}
-      <div className="space-y-4 xl:flex xl:items-center xl:justify-between xl:space-y-0">
-        <nav aria-label="내역 종류" className="grid grid-cols-3 lg:grid-cols-6 gap-2 lg:max-w-xl">
+      <div className="space-y-4">
+        <nav aria-label="내역 종류" className="grid grid-cols-4 gap-2 lg:flex">
           {views.map(({ value, label }) => (
             <TabLink key={value} to={linkTo(value)} isActive={value === view}>
               {label}
@@ -129,9 +177,7 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
                 이전
               </TabLink>
             )}
-            <strong className="flex-1 text-center xl:min-w-36">
-              {month ? formatMonth(month) : "전체 기간"}
-            </strong>
+            <strong className="flex-1 text-center">{month ? formatMonth(month) : "전체 기간"}</strong>
             {month && (
               <TabLink to={linkTo(view, shiftMonth(month, 1))} isActive={false}>
                 다음
@@ -265,6 +311,51 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
             ))}
           </RowList>
           {unpaid.length === 0 && <EmptyText>못 받은 돈이 없어요.</EmptyText>}
+        </>
+      )}
+
+      {view === "months" && (
+        <>
+          <RowList>
+            {months.map((summary) => (
+              <Link key={summary.month} to={linkTo("all", summary.month)} className="block">
+                <SummaryCard title={formatMonth(summary.month)}>
+                  <SummaryLine label={`운송료 ${summary.tripCount}건`} amount={summary.fare} />
+                  <SummaryLine label="비용" amount={summary.expense} />
+                  <SummaryLine label="비용을 뺀 돈" amount={summary.fare - summary.expense} strong />
+                  <SummaryLine label="들어온 돈" amount={summary.received} />
+                </SummaryCard>
+              </Link>
+            ))}
+          </RowList>
+          {months.length === 0 && <EmptyText>아직 내역이 없어요.</EmptyText>}
+        </>
+      )}
+
+      {view === "changes" && (
+        <>
+          <RowList>
+            {changes.map((change) => (
+              <Card key={change.key}>
+                <p className="flex justify-between gap-3">
+                  <strong className="whitespace-nowrap">{change.action}</strong>
+                  <span className="text-right text-base text-[#46554D]">
+                    {formatMoment(change.changedAt)} ·{" "}
+                    {change.changedBy
+                      ? (profileNames.get(change.changedBy) ?? "알 수 없음")
+                      : "Supabase에서 직접"}
+                  </span>
+                </p>
+                <p>{change.title}</p>
+                {change.changes.map(({ label, before, after }) => (
+                  <p key={label} className="text-base">
+                    {label}: <del className="text-[#46554D]">{before}</del> → <strong>{after}</strong>
+                  </p>
+                ))}
+              </Card>
+            ))}
+          </RowList>
+          {changes.length === 0 && <EmptyText>이 기간에는 고치거나 지운 기록이 없어요.</EmptyText>}
         </>
       )}
     </div>
