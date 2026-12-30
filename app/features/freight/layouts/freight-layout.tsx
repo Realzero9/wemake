@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from "react-router";
+import { Link, NavLink, Outlet } from "react-router";
 import type { Route } from "./+types/freight-layout";
 import { getLoggedInUserId } from "~/features/users/queries";
 import { cn } from "~/lib/utils";
@@ -21,7 +21,12 @@ export default function FreightLayout() {
   return (
     <div lang="ko" className="min-h-screen bg-[#EEF1EF] text-lg text-[#14201A] break-keep">
       <header className="bg-[#0B5F3F] px-5 py-4 text-white lg:sticky lg:top-0 lg:z-20 lg:h-16">
-        <p className="mx-auto max-w-xl text-2xl font-bold lg:mx-0">운송장부</p>
+        <div className="mx-auto flex max-w-xl items-center justify-between lg:mx-0 lg:max-w-none">
+          <p className="text-2xl font-bold">운송장부</p>
+          <Link to="/" className="text-base underline underline-offset-4">
+            사이트 홈
+          </Link>
+        </div>
       </header>
       <div className="lg:pl-56">
         <div className="mx-auto max-w-xl px-4 pt-4 pb-28 lg:max-w-6xl lg:px-8 lg:py-8">

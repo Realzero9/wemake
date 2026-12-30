@@ -5,7 +5,7 @@ import { cn } from "~/lib/utils";
 import { Button } from "./ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
-import { BarChart3Icon, LogOutIcon, SettingsIcon, UserIcon, BellIcon, MessageCircleIcon, MenuIcon, ChevronDownIcon } from "lucide-react";
+import { BarChart3Icon, LogOutIcon, SettingsIcon, UserIcon, BellIcon, MessageCircleIcon, MenuIcon, ChevronDownIcon, TruckIcon } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet";
 import { useState } from "react";
 
@@ -247,6 +247,12 @@ export function Navigation({
                         {/* Mobile Auth/User Actions */}
                         {isLoggedIn ? (
                             <div className="flex flex-col space-y-4">
+                                <Button asChild>
+                                    <Link to="/freight" onClick={() => setIsMobileMenuOpen(false)}>
+                                        <TruckIcon className="size-4" />
+                                        운송장부
+                                    </Link>
+                                </Button>
                                 <div className="flex items-center gap-2">
                                     <Button size="icon" variant="ghost" asChild className="relative">
                                         <Link to="/my/notifications" onClick={() => setIsMobileMenuOpen(false)}>
@@ -320,6 +326,12 @@ export function Navigation({
             <div className="hidden md:flex items-center gap-2">
                 {isLoggedIn ? (
                     <>
+                        <Button asChild size="sm">
+                            <Link to="/freight">
+                                <TruckIcon className="size-4" />
+                                운송장부
+                            </Link>
+                        </Button>
                         <Button size="icon" variant="ghost" asChild className="relative">
                             <Link to="/my/notifications">
                                 <BellIcon className="size-4" />
