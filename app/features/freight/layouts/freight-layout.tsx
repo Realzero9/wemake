@@ -6,7 +6,9 @@ import { makeSSRClient } from "~/supa-client";
 
 const menus = [
   { label: "처음", to: "/freight", end: true },
-  { label: "운송 적기", to: "/freight/trips/new", end: true },
+  { label: "운송", to: "/freight/trips/new", end: true },
+  { label: "입금", to: "/freight/payments", end: false },
+  { label: "비용", to: "/freight/expenses", end: false },
   { label: "내역", to: "/freight/history", end: false },
 ];
 
@@ -31,7 +33,7 @@ export default function FreightLayout() {
         aria-label="운송장부 메뉴"
         className="fixed inset-x-0 bottom-0 z-10 border-t border-[#C9D2CD] bg-white lg:top-16 lg:right-auto lg:w-56 lg:border-t-0 lg:border-r"
       >
-        <div className="mx-auto grid max-w-xl grid-cols-3 lg:grid-cols-1 lg:pt-4">
+        <div className="mx-auto grid max-w-xl grid-cols-5 lg:grid-cols-1 lg:pt-4">
           {menus.map((menu) => (
             <NavLink
               key={menu.to}

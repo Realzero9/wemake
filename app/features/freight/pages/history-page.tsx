@@ -3,7 +3,9 @@ import { getLoggedInUserId } from "~/features/users/queries";
 import { makeSSRClient } from "~/supa-client";
 import {
   EmptyText,
+  ExpenseRow,
   LedgerRow,
+  Notice,
   PaymentRow,
   RowList,
   SummaryCard,
@@ -12,10 +14,9 @@ import {
   TripRow,
   UnpaidRow,
 } from "../components/ledger-ui";
-import { EXPENSE_CATEGORIES } from "../constants";
+import { NOTICES } from "../constants";
 import {
   daysSince,
-  formatDay,
   formatMonth,
   formatWon,
   getUnpaidItems,
@@ -32,15 +33,13 @@ export const meta: Route.MetaFunction = () => [{ title: "운송 내역 | The Nam
 const views = [
   { value: "all", label: "전체" },
   { value: "trips", label: "운송" },
+  { value: "payments", label: "입금" },
+  { value: "expenses", label: "비용" },
   { value: "parties", label: "목상별" },
   { value: "unpaid", label: "미수금" },
 ] as const;
 
-const notices: Record<string, string> = {
-  saved: "저장했어요.",
-  updated: "고쳤어요.",
-  deleted: "지웠어요.",
-};
+const isMonthlyView = (view: string) => view !== "parties" && view !== "unpaid";
 
 export const loader = async ({ request }: Route.LoaderArgs) => {
   const { client } = makeSSRClient(request);
@@ -51,15 +50,21 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
   const currentDay = today();
   // month=all 이면 전체 기간, 없거나 잘못된 값이면 이번 달
   const month = monthParam === "all" ? null : isMonth(monthParam) ? monthParam : currentDay.slice(0, 7);
-  const notice = notices[searchParams.get("notice") ?? ""] ?? null;
-  const needsMonth = view === "all" || view === "trips";
+  const notice = NOTICES[searchParams.get("notice") ?? ""] ?? null;
+  const needsMonth = isMonthlyView(view);
 
   const [trips, statements, parties, payments, expenses] = await Promise.all([
-    getTrips(client, needsMonth ? { month } : { onlyUnbilled: true }),
-    getStatements(client),
+    view === "payments" || view === "expenses"
+      ? []
+      : getTrips(client, needsMonth ? { month } : { onlyUnbilled: true }),
+    view === "payments" || view === "expenses" ? [] : getStatements(client),
     getParties(client),
-    view === "trips" || view === "parties" ? [] : getPayments(client, view === "all" ? { month } : {}),
-    view === "all" ? getExpenses(client, { month }) : [],
+    view === "all" || view === "payments"
+      ? getPayments(client, { month })
+      : view === "unpaid"
+        ? getPayments(client, { onlyUnmatched: true })
+        : [],
+    view === "all" || view === "expenses" ? getExpenses(client, { month }) : [],
   ]);
   return { view, month, notice, currentDay, trips, statements, parties, payments, expenses };
 };
@@ -71,7 +76,7 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
   const monthQuery = month ?? "all";
   const linkTo = (nextView: string, nextMonth = monthQuery) =>
     `/freight/history?view=${nextView}&month=${nextMonth}`;
-  const hasMonth = view === "all" || view === "trips";
+  const hasMonth = isMonthlyView(view);
   const unpaid = hasMonth ? [] : getUnpaidItems(trips, statements, partyNames);
   const overdue = unpaid.filter((item) => daysSince(item.date, currentDay) >= OVERDUE_DAYS);
   const unmatched = sum(payments, (payment) => Math.max(0, payment.unmatched));
@@ -101,28 +106,16 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
           ...expenses.map((expense) => ({
             key: `expense-${expense.expense_id}`,
             date: expense.spent_on,
-            row: (
-              <LedgerRow
-                title={`비용 ${EXPENSE_CATEGORIES[expense.category] ?? "기타"}`}
-                amount={`-${formatWon(expense.amount)}`}
-                detail={[formatDay(expense.spent_on), expense.vendor, expense.memo]
-                  .filter(Boolean)
-                  .join(" · ")}
-              />
-            ),
+            row: <ExpenseRow expense={expense} prefix="비용 " />,
           })),
         ].sort((a, b) => b.date.localeCompare(a.date));
 
   return (
     <div className="space-y-4">
       <h1 className="px-1 text-2xl font-bold">내역</h1>
-      {notice && (
-        <p role="status" className="rounded-2xl bg-[#14201A] px-4 py-3 text-white">
-          {notice}
-        </p>
-      )}
+      {notice && <Notice>{notice}</Notice>}
       <div className="space-y-4 xl:flex xl:items-center xl:justify-between xl:space-y-0">
-        <nav aria-label="내역 종류" className="grid grid-cols-4 gap-2 lg:max-w-xl">
+        <nav aria-label="내역 종류" className="grid grid-cols-3 lg:grid-cols-6 gap-2 lg:max-w-xl">
           {views.map(({ value, label }) => (
             <TabLink key={value} to={linkTo(value)} isActive={value === view}>
               {label}
@@ -182,6 +175,47 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
             ))}
           </RowList>
           {trips.length === 0 && <EmptyText>이 기간에는 운송이 없어요.</EmptyText>}
+        </>
+      )}
+
+      {view === "payments" && (
+        <>
+          <SummaryCard>
+            <SummaryLine
+              label={`입금 ${payments.length}건`}
+              amount={sum(payments, (payment) => payment.amount)}
+              strong
+            />
+            <SummaryLine
+              label="아직 맞추지 않은 돈"
+              amount={unmatched}
+              tone={unmatched > 0 ? "warn" : undefined}
+            />
+          </SummaryCard>
+          <RowList>
+            {payments.map((payment) => (
+              <PaymentRow
+                key={payment.payment_id}
+                payment={payment}
+                partyName={partyNames.get(payment.party_id) ?? ""}
+              />
+            ))}
+          </RowList>
+          {payments.length === 0 && <EmptyText>이 기간에는 입금이 없어요.</EmptyText>}
+        </>
+      )}
+
+      {view === "expenses" && (
+        <>
+          <SummaryCard>
+            <SummaryLine label={`비용 ${expenses.length}건`} amount={expenseTotal} strong />
+          </SummaryCard>
+          <RowList>
+            {expenses.map((expense) => (
+              <ExpenseRow key={expense.expense_id} expense={expense} />
+            ))}
+          </RowList>
+          {expenses.length === 0 && <EmptyText>이 기간에는 비용이 없어요.</EmptyText>}
         </>
       )}
 

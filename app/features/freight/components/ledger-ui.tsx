@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { cn } from "~/lib/utils";
+import { getExpenseLabel } from "../constants";
 import {
   daysSince,
   formatDay,
@@ -130,7 +131,13 @@ export function PaymentRow({
   partyName,
   prefix = "",
 }: {
-  payment: { paid_on: string; payer_name: string | null; amount: number; unmatched: number };
+  payment: {
+    payment_id: number;
+    paid_on: string;
+    payer_name: string | null;
+    amount: number;
+    unmatched: number;
+  };
   partyName: string;
   prefix?: string;
 }) {
@@ -142,6 +149,11 @@ export function PaymentRow({
       : `${formatWon(payment.unmatched)} 남음`;
   return (
     <LedgerRow
+      to={
+        payment.unmatched > 0
+          ? `/freight/payments/${payment.payment_id}/match`
+          : `/freight/payments/${payment.payment_id}`
+      }
       title={`${prefix}${partyName}`}
       amount={formatWon(payment.amount)}
       detail={formatDay(payment.paid_on) + (payment.payer_name ? ` · 보낸 사람 ${payment.payer_name}` : "")}
@@ -183,4 +195,44 @@ export function TabLink({ to, isActive, children }: { to: string; isActive: bool
 
 export function EmptyText({ children }: { children: ReactNode }) {
   return <p className="px-1 py-6 text-center">{children}</p>;
+}
+
+export function ExpenseRow({
+  expense,
+  prefix = "",
+}: {
+  expense: {
+    expense_id: number;
+    spent_on: string;
+    category: string;
+    amount: number;
+    vendor: string | null;
+    memo: string | null;
+  };
+  prefix?: string;
+}) {
+  return (
+    <LedgerRow
+      to={`/freight/expenses/${expense.expense_id}`}
+      title={`${prefix}${getExpenseLabel(expense.category)}`}
+      amount={`-${formatWon(expense.amount)}`}
+      detail={[formatDay(expense.spent_on), expense.vendor, expense.memo].filter(Boolean).join(" · ")}
+    />
+  );
+}
+
+export function Notice({ children }: { children: ReactNode }) {
+  return (
+    <p role="status" className="rounded-2xl bg-[#14201A] px-4 py-3 text-white">
+      {children}
+    </p>
+  );
+}
+
+export function ErrorText({ children }: { children: ReactNode }) {
+  return (
+    <p role="alert" className="px-1 font-semibold text-[#A23809]">
+      {children}
+    </p>
+  );
 }

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "~/supa-client";
-import { shiftMonth, type LedgerStatement } from "./ledger";
+import { shiftMonth, sum, type LedgerStatement } from "./ledger";
 
 type Client = SupabaseClient<Database>;
 
@@ -77,7 +77,10 @@ export const getStatements = async (client: Client, { partyId }: { partyId?: num
   return rows as LedgerStatement[];
 };
 
-export const getPayments = async (client: Client, { month, partyId }: Filter = {}) => {
+export const getPayments = async (
+  client: Client,
+  { month, partyId, onlyUnmatched = false }: Filter & { onlyUnmatched?: boolean } = {},
+) => {
   const rows = await fetchAll((from, to) => {
     let query = client
       .from("freight_payment_balances")
@@ -87,6 +90,7 @@ export const getPayments = async (client: Client, { month, partyId }: Filter = {
       query = query.gte("paid_on", range.from).lt("paid_on", range.before);
     }
     if (partyId !== undefined) query = query.eq("party_id", partyId);
+    if (onlyUnmatched) query = query.gt("unmatched", 0);
     return query
       .order("paid_on", { ascending: false })
       .order("payment_id", { ascending: false })
@@ -116,3 +120,30 @@ export const getExpenses = (client: Client, { month }: Pick<Filter, "month"> = {
       .order("expense_id", { ascending: false })
       .range(from, to);
   });
+
+export const getPaymentById = async (client: Client, { paymentId }: { paymentId: number }) => {
+  const { data, error } = await client
+    .from("freight_payments")
+    .select(
+      `
+      payment_id, party_id, paid_on, amount, payer_name, memo,
+      party:freight_parties!inner (name),
+      allocations:freight_payment_allocations (statement_id, amount)
+      `,
+    )
+    .eq("payment_id", paymentId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return { ...data, unmatched: data.amount - sum(data.allocations, (allocation) => allocation.amount) };
+};
+
+export const getExpenseById = async (client: Client, { expenseId }: { expenseId: number }) => {
+  const { data, error } = await client
+    .from("freight_expenses")
+    .select("expense_id, spent_on, category, amount, vendor, memo")
+    .eq("expense_id", expenseId)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+};

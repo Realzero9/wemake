@@ -113,3 +113,59 @@ export const getUnpaidItems = (
     }));
   return [...openTrips, ...openStatements].sort((a, b) => a.date.localeCompare(b.date));
 };
+
+export interface MatchCandidate {
+  key: string;
+  title: string;
+  date: string;
+  fare: number; // 부가세를 붙일 수 있는 돈
+  extra: number; // 계근비, 지난 청구에서 남은 돈
+}
+
+export const ROUNDING_LIMIT = 1000;
+
+export const getVat = (candidate: Pick<MatchCandidate, "fare">) => Math.round(candidate.fare * 0.1);
+
+export const getMatchTotal = (candidates: MatchCandidate[], withVat: boolean) =>
+  sum(candidates, (candidate) => candidate.fare + candidate.extra + (withVat ? getVat(candidate) : 0));
+
+export const getMatchCandidates = (trips: LedgerTrip[], statements: LedgerStatement[]): MatchCandidate[] =>
+  [
+    ...statements
+      .filter((statement) => statement.balance > 0)
+      .map((statement) => ({
+        key: `statement-${statement.statement_id}`,
+        title: `${statement.title} 남은 돈`,
+        date: statement.billed_on,
+        fare: 0,
+        extra: statement.balance,
+      })),
+    ...trips
+      .filter((trip) => trip.statement_id === null && tripTotal(trip) > 0)
+      .map((trip) => ({
+        key: `trip-${trip.trip_id}`,
+        title: `${trip.origin} → ${trip.destination}`,
+        date: trip.trip_date,
+        fare: trip.fare,
+        extra: trip.weighing_fee,
+      })),
+  ].sort((a, b) => a.date.localeCompare(b.date));
+
+// 조합 수가 2배씩 늘어나므로 오래된 것부터 14건까지만 따져 본다 (2^14 = 16,384가지).
+const SUGGESTION_LIMIT = 14;
+
+// 입금액과 가장 가까운 조합을 찾아 미리 골라 둔다. 최종 확인은 사람이 한다.
+export const suggestMatch = (candidates: MatchCandidate[], amount: number) => {
+  const pool = candidates.slice(0, SUGGESTION_LIMIT);
+  let best: { gap: number; withVat: boolean; keys: string[] } | null = null;
+  for (const withVat of [false, true]) {
+    for (let mask = 1; mask < 1 << pool.length; mask++) {
+      const picked = pool.filter((_, index) => mask & (1 << index));
+      const gap = Math.abs(getMatchTotal(picked, withVat) - amount);
+      if (gap <= ROUNDING_LIMIT && (best === null || gap < best.gap)) {
+        best = { gap, withVat, keys: picked.map((candidate) => candidate.key) };
+      }
+    }
+  }
+  return best;
+};

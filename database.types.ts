@@ -1350,6 +1350,21 @@ export type Database = {
       }
     }
     Functions: {
+      freight_match_payment: {
+        Args: {
+          p_expected_total: number
+          p_payment_id: number
+          p_remainder: string
+          p_statement_ids: number[]
+          p_trip_ids: number[]
+          p_with_vat: boolean
+        }
+        Returns: undefined
+      }
+      freight_release_statement: {
+        Args: { p_statement_id: number }
+        Returns: undefined
+      }
       get_dashboard_stats: {
         Args: { user_id: string }
         Returns: {

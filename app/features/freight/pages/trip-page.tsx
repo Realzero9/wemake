@@ -1,11 +1,13 @@
-import { data as respond, Form, redirect } from "react-router";
+import { data as respond, redirect } from "react-router";
 import { z } from "zod";
 import type { Route } from "./+types/trip-page";
 import { getLoggedInUserId } from "~/features/users/queries";
 import { makeSSRClient } from "~/supa-client";
-import { SummaryCard, SummaryLine } from "../components/ledger-ui";
+import { ErrorText, SummaryCard, SummaryLine } from "../components/ledger-ui";
+import { ConfirmButton } from "../components/form-fields";
 import { TripForm } from "../components/trip-form";
-import { deleteTrip, updateTrip } from "../mutations";
+import { RELEASE_QUESTION } from "../constants";
+import { deleteTrip, releaseStatement, updateTrip } from "../mutations";
 import { getParties, getStatements, getTripById } from "../queries";
 import { tripFormSchema } from "../schema";
 
@@ -35,7 +37,7 @@ export const loader = async ({ request, params }: Route.LoaderArgs) => {
   };
 };
 
-const MATCHED_MESSAGE = "입금과 맞춘 운송이라 목상을 바꾸거나 지울 수 없어요.";
+const MATCHED_MESSAGE = "입금과 맞춘 운송이라 목상을 바꾸거나 지울 수 없어요. 맞추기를 먼저 풀어 주세요.";
 const MISSING_MESSAGE = "이미 지워진 운송이에요.";
 
 export const action = async ({ request, params }: Route.ActionArgs) => {
@@ -49,6 +51,11 @@ export const action = async ({ request, params }: Route.ActionArgs) => {
     const result = await deleteTrip(client, { tripId });
     if (result === "matched") return { message: MATCHED_MESSAGE };
     return redirect(`/freight/history?view=trips&month=${trip.trip_date.slice(0, 7)}&notice=deleted`);
+  }
+
+  if (formData.get("intent") === "release") {
+    if (trip.statement_id !== null) await releaseStatement(client, { statementId: trip.statement_id });
+    return { message: null };
   }
 
   const { success, data, error } = tripFormSchema.safeParse(Object.fromEntries(formData));
@@ -88,13 +95,11 @@ export default function TripPage({ loaderData, actionData }: Route.ComponentProp
           않아요.
         </p>
       )}
-      {actionData && "message" in actionData && (
-        <p role="alert" className="px-1 font-semibold text-[#A23809]">
-          {actionData.message}
-        </p>
+      {actionData && "message" in actionData && actionData.message && (
+        <ErrorText>{actionData.message}</ErrorText>
       )}
       <TripForm
-        key={trip.trip_id}
+        key={`${trip.trip_id}-${trip.statement_id}`}
         initialValues={{
           tripDate: trip.trip_date,
           partyName: trip.party.name,
@@ -111,22 +116,10 @@ export default function TripPage({ loaderData, actionData }: Route.ComponentProp
         isPartyLocked={isMatched}
         submitLabel="고친 내용 저장"
       />
-      {!isMatched && (
-        <Form
-          method="post"
-          onSubmit={(event) => {
-            if (!window.confirm("이 운송을 지울까요?")) event.preventDefault();
-          }}
-        >
-          <button
-            type="submit"
-            name="intent"
-            value="delete"
-            className="min-h-14 w-full rounded-2xl border-2 border-[#A23809] bg-white font-semibold text-[#A23809]"
-          >
-            지우기
-          </button>
-        </Form>
+      {isMatched ? (
+        <ConfirmButton intent="release" label="맞추기 풀기" question={RELEASE_QUESTION} />
+      ) : (
+        <ConfirmButton intent="delete" label="지우기" question="이 운송을 지울까요?" />
       )}
     </div>
   );
